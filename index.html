@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A calm, simple daily task list. Three tasks. No noise.">
+    <title>Daily Quiet List</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background-color: #faf8f5;
+            color: #5c5652;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 360px;
+        }
+
+        h1 {
+            font-size: 14px;
+            font-weight: 300;
+            letter-spacing: 0.02em;
+            color: #a8a29e;
+            margin-bottom: 48px;
+            text-align: center;
+        }
+
+        h1 .weekday {
+            color: #ccc8c2;
+        }
+
+        .task {
+            margin-bottom: 24px;
+        }
+
+        .task-input {
+            width: 100%;
+            padding: 16px 0;
+            font-family: inherit;
+            font-size: 17px;
+            font-weight: 400;
+            color: #5c5652;
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid #e7e5e0;
+            outline: none;
+            transition: border-color 0.2s ease;
+        }
+
+        .task-input:focus {
+            border-bottom-color: #c9c5be;
+        }
+
+        .task-input::placeholder {
+            color: #d4d0c9;
+        }
+
+        .task-input:disabled {
+            opacity: 1;
+            -webkit-text-fill-color: #5c5652;
+        }
+
+        .task.committed .task-input {
+            border-bottom-color: transparent;
+        }
+
+        .task-actions {
+            display: none;
+            gap: 16px;
+            margin-top: 12px;
+        }
+
+        .task.committed .task-actions {
+            display: flex;
+        }
+
+        .task-btn {
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 300;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            background: #f0ede8;
+            color: #8a8580;
+        }
+
+        .task-btn:hover {
+            background: #e7e5e0;
+        }
+
+        .task-btn.done {
+            background: #e8ebe6;
+            color: #6b7c6b;
+        }
+
+        .task-btn.done:hover {
+            background: #dce2da;
+        }
+
+        .task-btn.not-done {
+            background: #f0ede8;
+            color: #9a9590;
+        }
+
+        .task.resolved .task-actions {
+            display: none;
+        }
+
+        .task.resolved .task-input {
+            text-decoration: none;
+        }
+
+        .task.resolved.done .task-input {
+            color: #a8a8a0;
+        }
+
+        .task.resolved.not-done .task-input {
+            color: #c0b8b0;
+        }
+
+        .closure {
+            display: none;
+            font-size: 11px;
+            font-weight: 300;
+            margin-top: 10px;
+            color: #d4d0c9;
+        }
+
+        .task.resolved .closure {
+            display: block;
+        }
+
+        .commit-btn {
+            display: none;
+            width: 100%;
+            margin-top: 32px;
+            padding: 14px;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 300;
+            background: #edeae5;
+            color: #8a8580;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .commit-btn:hover {
+            background: #e5e2dc;
+        }
+
+        .commit-btn.visible {
+            display: block;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>today <span class="weekday"></span></h1>
+
+        <div class="task" data-index="0">
+            <input type="text" class="task-input" placeholder="..." maxlength="100">
+            <div class="task-actions">
+                <button class="task-btn done" data-action="done">done</button>
+                <button class="task-btn not-done" data-action="not-done">not done</button>
+            </div>
+            <div class="closure">that's enough for today.</div>
+        </div>
+
+        <div class="task" data-index="1">
+            <input type="text" class="task-input" placeholder="..." maxlength="100">
+            <div class="task-actions">
+                <button class="task-btn done" data-action="done">done</button>
+                <button class="task-btn not-done" data-action="not-done">not done</button>
+            </div>
+            <div class="closure">that's enough for today.</div>
+        </div>
+
+        <div class="task" data-index="2">
+            <input type="text" class="task-input" placeholder="..." maxlength="100">
+            <div class="task-actions">
+                <button class="task-btn done" data-action="done">done</button>
+                <button class="task-btn not-done" data-action="not-done">not done</button>
+            </div>
+            <div class="closure">that's enough for today.</div>
+        </div>
+
+        <button class="commit-btn">that's it</button>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'dailyQuietList';
+        const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+
+        function getToday() {
+            return new Date().toISOString().split('T')[0];
+        }
+
+        function getWeekday() {
+            return WEEKDAYS[new Date().getDay()];
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return null;
+                const state = JSON.parse(raw);
+                if (state.date !== getToday()) {
+                    localStorage.removeItem(STORAGE_KEY);
+                    return null;
+                }
+                return state;
+            } catch {
+                return null;
+            }
+        }
+
+        function saveState(tasks, committed) {
+            const state = {
+                date: getToday(),
+                tasks,
+                committed
+            };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        }
+
+        function init() {
+            const taskEls = document.querySelectorAll('.task');
+            const commitBtn = document.querySelector('.commit-btn');
+            const weekdayEl = document.querySelector('.weekday');
+            const state = loadState();
+
+            weekdayEl.textContent = '· ' + getWeekday();
+
+            let tasks = state?.tasks || ['', '', ''];
+            let committed = state?.committed || false;
+
+            function render() {
+                taskEls.forEach((el, i) => {
+                    const input = el.querySelector('.task-input');
+                    const task = tasks[i];
+
+                    input.value = typeof task === 'string' ? task : task.text;
+
+                    el.classList.remove('committed', 'resolved', 'done', 'not-done');
+
+                    if (committed) {
+                        el.classList.add('committed');
+                        input.disabled = true;
+
+                        if (typeof task === 'object' && task.status) {
+                            el.classList.add('resolved', task.status);
+                        }
+                    } else {
+                        input.disabled = false;
+                    }
+                });
+
+                const hasContent = tasks.some(t => (typeof t === 'string' ? t : t.text).trim());
+                commitBtn.classList.toggle('visible', hasContent && !committed);
+            }
+
+            taskEls.forEach((el, i) => {
+                const input = el.querySelector('.task-input');
+
+                input.addEventListener('input', () => {
+                    if (!committed) {
+                        tasks[i] = input.value;
+                        saveState(tasks, committed);
+                        render();
+                    }
+                });
+
+                el.querySelectorAll('.task-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const action = btn.dataset.action;
+                        const text = typeof tasks[i] === 'string' ? tasks[i] : tasks[i].text;
+                        tasks[i] = { text, status: action };
+                        saveState(tasks, committed);
+                        render();
+                    });
+                });
+            });
+
+            commitBtn.addEventListener('click', () => {
+                committed = true;
+                saveState(tasks, committed);
+                render();
+            });
+
+            render();
+        }
+
+        init();
+    </script>
+</body>
+
+</html>
